@@ -101,11 +101,26 @@ function GraderGate() {
   )
 }
 
+
 function Screen({ children }: { children: ReactNode }) {
   return (
-    <main>
-      <h1>Canvas Autograder</h1>
-      {children}
+    <main className="app-container">
+      <header className="app-header">
+        <div className="app-brand">
+          <div className="app-logo">CA</div>
+          <div>
+            <h1>Canvas Autograder</h1>
+            <p className="app-subtitle">
+              AI-assisted assignment grading
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <section className="app-content">
+        {children}
+      </section>
     </main>
   )
 }
+
