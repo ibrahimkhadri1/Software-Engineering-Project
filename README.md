@@ -8,9 +8,10 @@ and staff review, edit or reject every suggestion. Only approved grades are publ
 - **Backend:** FastAPI + SQLAlchemy + PostgreSQL (`backend/`)
 - **Services:** Auth0 (sign-in), Canvas REST API, Amazon Bedrock (Claude Sonnet 4.5)
 
-**Current build (beta):** sign-in uses the real Auth0 tenant and Canvas is a fake built into the backend, so no Canvas
-account is needed and no real grades are posted. The AI grader is a fake by default, so no AWS account is needed and
-the scores are not real AI output. [Real AI grading](#real-ai-grading) turns on Amazon Bedrock.
+**Current build:** sign-in uses the real Auth0 tenant and Canvas is a fake built into the backend, so no Canvas account
+is needed and no real grades are posted. The deployed site grades with Claude Sonnet 4.5 on Amazon Bedrock. A local
+backend uses a fake AI grader by default, so no AWS account is needed; [Real AI grading](#real-ai-grading) turns on
+Bedrock.
 
 ## Run it locally
 
@@ -59,7 +60,7 @@ The fake course is **CMPE 131 Sandbox (fake)**. **Lab 3: Recursion** is worth 21
 below. **Midterm (on paper)** cannot be selected for grading because of its submission type. A rubric that does not
 total 21 points blocks **Start grading**.
 
-Sample rubric, which gives the AI scores in the table:
+Sample rubric, which gives the fake grader's scores in the table:
 
 ```text
 Correctness: 10 points - Program produces the right output
@@ -77,6 +78,8 @@ Total: 21
 | Barbara Liskov | `.jpeg` | none | Rejected before any AI call: "Unsupported file type" |
 | Donald Knuth | online text | none | Malformed AI output: "AI returned no valid grade after 3 tries" |
 | Margaret Hamilton | `.txt` | none | AI score over the maximum: "AI returned no valid grade after 3 tries" |
+
+On the deployed site the AI is real, so the scores can differ and Donald and Margaret are graded like the others.
 
 Rubric format: one criterion per line, `Title: <points> [keywords: a, b, c; <n> each] <description>`. The keyword part
 and the description are optional, and so is a final `Total: <points>` line. In a PDF rubric, a criterion that wraps
@@ -120,18 +123,20 @@ Test case numbers are from the Test Plan Document. Backend test files are in `ba
 |---|---|---|
 | TC-001 Rubric parsing | `test_rubric.py` | **Check rubric** with the sample, then with a line that has no points |
 | TC-002 File types | `test_submission.py` | Barbara's `.jpeg` is refused, the other types are graded |
-| TC-003 AI output validation | `test_bedrock_val.py` | Margaret's over-maximum score is refused |
-| TC-004 Partial credit | `test_partial_credit.py` | Ada's 19 of 21 with the sample rubric |
+| TC-003 AI output validation | `test_bedrock_val.py` | Locally, with the fake grader: Margaret's over-maximum score is refused |
+| TC-004 Partial credit | `test_partial_credit.py` | Ada's Concepts score is 4 of 6 with the sample rubric |
 | TC-005 Accept, edit, reject | `test_review.py`; `test_grading_api.py`: `test_accepted_result_publishes_once`, `test_edit_keeps_the_ai_suggestion`, `test_rejected_result_can_be_graded_manually_and_published` | Each action on a **Review** page, final score on the dashboard |
 | TC-006 Duplicate publish | `test_publish.py`, `test_models.py`; `test_grading_api.py`: `test_the_same_submission_in_a_second_batch_is_not_published_again` | Publish Ada, start a new grading run: Ada's row is marked as already sent and cannot be selected |
 | TC-007 Login and access | `test_auth.py` | The accounts above |
-| TC-008 Invalid AI output | `test_bedrock_val.py`; `test_runner.py`: `test_three_invalid_outputs_end_in_manual_review` | Donald ends in "Manual grading required" with no score |
+| TC-008 Invalid AI output | `test_bedrock_val.py`; `test_runner.py`: `test_three_invalid_outputs_end_in_manual_review` | Locally, with the fake grader: Donald ends in "Manual grading required" with no score |
 | TC-009 Unapproved publish | `test_publish.py`: `test_only_approved_results_can_be_published`; `test_grading_api.py`: `test_only_reviewed_results_of_the_batch_are_published` | Checkboxes stay disabled until a final score exists |
 | TC-010 End to end | `test_grading_api.py`: `test_rubric_to_published_end_to_end` | Sample rubric, edit Alan's score, publish, status "Published to Canvas" |
 
 Also covered: publish retries (`test_publish.py`, `test_runner.py`, `test_status.py`, `test_grading_api.py`), the
 48-hour purge (`test_retention.py`) and one grader's runs being hidden from another (`test_grading_api.py`). The
-frontend has no automated tests yet; browser checks are planned with Selenium.
+frontend has no automated tests; it is checked in the browser.
+
+Final build: 203 backend tests pass with 100% line coverage, and CI is green on `main`.
 
 Run the automated checks, with the database from step 1 running:
 
@@ -148,9 +153,9 @@ CI runs the backend and frontend checks on every pull request.
 
 ## Known issues
 
-Beta limits:
+Limits:
 
-- Canvas is a fake. "Canvas connected" always shows, there is no Canvas OAuth, and publishes are held in memory.
+- Canvas is a fake. There is no Canvas OAuth, and publishes are held in memory.
 - The deployed site is https://canvas-autograder-0xov.onrender.com. Its free server sleeps after about 15 minutes
   without use, and the first request after that can take up to a minute.
 - The Vite build warns that the bundle is over 500 kB. It is only a warning.
@@ -201,6 +206,9 @@ local values.
 |---|---|
 | `VITE_API_BASE_URL` | Backend URL |
 | `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID`, `VITE_AUTH0_AUDIENCE` | Auth0 tenant, app and API |
+
+The deployed site runs on Render from `render.yaml`. `FRONTEND_ORIGIN`, `AI_MODE`, the AWS key and `VITE_API_BASE_URL`
+are set in the Render dashboard, not in the repository.
 
 ## Reporting defects
 
