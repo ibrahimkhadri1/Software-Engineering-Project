@@ -53,7 +53,7 @@ class Runner:
             # Canvas may already hold an interrupted publish, so a person checks it instead of a blind retry.
             await session.execute(
                 update(GradingResult).where(GradingResult.status == Status.PUBLISHING)
-                .values(status=Status.PUBLISH_ERROR_MANUAL_REVIEW, error="publish interrupted, check Canvas")
+                .values(status=Status.PUBLISH_ERROR_MANUAL_REVIEW, error="Publish interrupted, check Canvas")
             )
             pending = (await session.scalars(select(GradingResult.id).where(
                 GradingResult.status.in_([Status.READY_FOR_GRADING, Status.BEING_GRADED])
@@ -110,8 +110,8 @@ class Runner:
                     elif validator.can_retry:
                         await asyncio.sleep(BACKOFF_SECONDS[validator.retry_attempt - 1])
             else:
-                failure = "AI service unavailable" if raw is None else "AI output invalid"
-                return await self._fail(session, row, f"{failure} after 3 attempts")
+                failure = "AI service unreachable" if raw is None else "AI returned no valid grade"
+                return await self._fail(session, row, f"{failure} after 3 tries")
             _apply_keyword_credit(suggestion, rubric, row.submission_text)
             row.ai_output = {
                 "criteria": [{"criterion_id": c.criterion_id, "awarded_points": float(c.awarded_points),
@@ -169,7 +169,7 @@ class Runner:
                 purge_content(row)
             else:
                 row.status = transition(row.status, Status.PUBLISH_ERROR_MANUAL_REVIEW)
-                row.error = "Canvas publish failed after 3 attempts"
+                row.error = "Canvas publish failed after 3 tries"
                 log.error("publish failed", extra={"result_id": str(row.id)})
             session.add(AuditEvent(action=row.status.lower(), batch_id=row.batch_id, result_id=row.id))
             await session.commit()

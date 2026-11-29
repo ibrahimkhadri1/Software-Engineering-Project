@@ -72,7 +72,7 @@ def test_a_pdf_drawn_word_by_word_keeps_its_lines():
 def test_pdf_without_text_or_not_a_pdf_raises():
     with pytest.raises(PdfError):
         pdf_text(b"GIF89a not a pdf")
-    with pytest.raises(PdfError, match="encrypted"):
+    with pytest.raises(PdfError, match="Password"):
         pdf_text(encrypted(make_pdf(["secret"])))
     with pytest.raises(PdfError):
         pdf_text(make_pdf([]))
@@ -87,5 +87,5 @@ def test_any_parser_crash_becomes_a_pdf_error(monkeypatch):
         raise TypeError("malformed object")
 
     monkeypatch.setattr("app.domain.pdf.PdfReader", broken)
-    with pytest.raises(PdfError, match="unreadable"):
+    with pytest.raises(PdfError, match="Unreadable"):
         pdf_text(make_pdf(["x"]))

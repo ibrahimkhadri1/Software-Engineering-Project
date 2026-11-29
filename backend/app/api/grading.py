@@ -66,7 +66,7 @@ def _parse_rubric(text: str) -> RubricStruct:
     try:
         return rubric_parser(text.replace("\x00", ""))
     except RubricError as e:
-        raise AppError("RUBRIC_INVALID", f"The rubric could not be parsed: {e}.", 422) from e
+        raise AppError("RUBRIC_INVALID", f"{e}.", 422) from e
 
 
 def _criteria(rubric: RubricStruct) -> list[dict]:
@@ -88,7 +88,7 @@ async def rubric_from_pdf(request: Request):
     try:
         return {"rubric_text": join_wrapped_lines(pdf_text(data))}
     except PdfError as e:
-        raise AppError("RUBRIC_INVALID", f"The rubric PDF could not be read: {e}.", 422) from e
+        raise AppError("RUBRIC_INVALID", f"{e}.", 422) from e
 
 
 @router.post("/batches", status_code=202)
@@ -141,11 +141,7 @@ async def get_batch(batch_id: uuid.UUID, session: Session, user: User):
     if batch is None or batch.auth0_sub != user:
         raise _not_found()
     results = sorted(batch.results, key=lambda r: r.student_name)
-    claimed_elsewhere = {tuple(key) for key in await session.execute(
-        select(GradingResult.student_id, GradingResult.attempt)
-        .where(GradingResult.course_id == batch.course_id, GradingResult.assignment_id == batch.assignment_id,
-               GradingResult.batch_id != batch.id, GradingResult.status.in_(PUBLISH_CLAIMED))
-    )}
+    claimed_elsewhere = await _claimed_elsewhere(session, batch)
     return {
         "id": batch.id, "course_id": batch.course_id, "assignment_id": batch.assignment_id,
         "assignment_name": batch.assignment_name, "expires_at": batch.expires_at,
@@ -157,6 +153,14 @@ async def get_batch(batch_id: uuid.UUID, session: Session, user: User):
             "claimed_elsewhere": (r.student_id, r.attempt) in claimed_elsewhere,
         } for r in results],
     }
+
+
+async def _claimed_elsewhere(session: AsyncSession, batch: GradingBatch) -> set[tuple]:
+    return {tuple(key) for key in await session.execute(
+        select(GradingResult.student_id, GradingResult.attempt)
+        .where(GradingResult.course_id == batch.course_id, GradingResult.assignment_id == batch.assignment_id,
+               GradingResult.batch_id != batch.id, GradingResult.status.in_(PUBLISH_CLAIMED))
+    )}
 
 
 async def _result(session: AsyncSession, result_id: uuid.UUID, user: str, lock: bool = False) -> GradingResult:
@@ -179,6 +183,7 @@ async def get_result(result_id: uuid.UUID, session: Session, user: User):
         "suggested_score": r.suggested_score, "suggested_feedback": r.suggested_feedback,
         "final_score": r.final_score, "final_feedback": r.final_feedback, "final_criteria": r.final_criteria,
         "review_action": r.review_action, "review_comments": r.review_comments,
+        "claimed_elsewhere": (r.student_id, r.attempt) in await _claimed_elsewhere(session, r.batch),
     }
 
 

@@ -55,7 +55,7 @@ async def test_three_invalid_outputs_end_in_manual_review(sessions, caplog):
     await Runner(sessions, FakeCanvas(), grader, 1)._grade(result_id)
     row = await load(sessions, result_id)
     assert row.status == Status.AI_ERROR_MANUAL_REVIEW
-    assert row.error == "AI output invalid after 3 attempts"
+    assert row.error == "AI returned no valid grade after 3 tries"
     assert row.suggested_score is None
     assert grader.corrections == [None, "unexpected schema version", "criteria missing"]
     assert [r.result_id for r in caplog.records if r.message == "grading failed"] == [str(result_id)]
@@ -78,7 +78,7 @@ async def test_three_failed_calls_are_not_reported_as_invalid_output(sessions, m
     grader = ScriptedGrader(GraderError(), GraderError(), GraderError())
     await Runner(sessions, FakeCanvas(), grader, 1)._grade(result_id)
     row = await load(sessions, result_id)
-    assert (row.status, row.error) == (Status.AI_ERROR_MANUAL_REVIEW, "AI service unavailable after 3 attempts")
+    assert (row.status, row.error) == (Status.AI_ERROR_MANUAL_REVIEW, "AI service unreachable after 3 tries")
     assert row.suggested_score is None
 
 
@@ -119,7 +119,7 @@ async def test_attachments_are_joined_with_their_filenames(sessions):
 
 @pytest.mark.parametrize("attachment, error", [
     ({"filename": "gone.py", "url": "fake://files/missing"}, "Canvas is temporarily unavailable."),
-    ({"filename": "fake.pdf", "url": "fake://files/lab3.py"}, "not a PDF"),
+    ({"filename": "fake.pdf", "url": "fake://files/lab3.py"}, "Not a PDF"),
 ])
 async def test_unreadable_attachments_go_to_manual_review(sessions, monkeypatch, attachment, error):
     monkeypatch.setattr("app.services.runner.BACKOFF_SECONDS", (0, 0))
@@ -156,7 +156,7 @@ async def test_resume_regrades_pending_rows_and_holds_interrupted_publishes(sess
     assert (await load(sessions, ready)).status == Status.AWAITING_REVIEW
     assert (await load(sessions, running)).status == Status.AWAITING_REVIEW
     held = await load(sessions, publishing)
-    assert (held.status, held.error) == (Status.PUBLISH_ERROR_MANUAL_REVIEW, "publish interrupted, check Canvas")
+    assert (held.status, held.error) == (Status.PUBLISH_ERROR_MANUAL_REVIEW, "Publish interrupted, check Canvas")
 
 
 async def test_a_crashed_task_is_logged_and_keeps_its_row(sessions, caplog):
@@ -210,7 +210,7 @@ async def test_three_failed_publishes_end_in_manual_review(sessions, monkeypatch
     await Runner(sessions, canvas, FakeGrader(), 1)._publish(result_id)
     row = await load(sessions, result_id)
     assert (row.status, row.publish_attempts) == (Status.PUBLISH_ERROR_MANUAL_REVIEW, 3)
-    assert row.error == "Canvas publish failed after 3 attempts"
+    assert row.error == "Canvas publish failed after 3 tries"
     assert row.final_feedback == "Good"
     assert canvas.published == []
     assert [r.result_id for r in caplog.records if r.message == "publish failed"] == [str(result_id)]
