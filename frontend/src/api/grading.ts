@@ -26,7 +26,7 @@ export interface Batch {
   results: ResultRow[]
 }
 
-export interface Result extends Omit<ResultRow, 'claimed_elsewhere'> {
+export interface Result extends ResultRow {
   batch_id: string
   attempt: string
   submission_text: string | null
@@ -51,10 +51,23 @@ export const STATUS_LABEL = {
   APPROVED: 'Approved',
   PUBLISHING: 'Publishing',
   PUBLISHED: 'Published to Canvas',
-  AI_ERROR_MANUAL_REVIEW: 'Needs a manual grade',
-  PUBLISH_ERROR_MANUAL_REVIEW: 'Publish failed: check Canvas',
+  AI_ERROR_MANUAL_REVIEW: 'Manual grading required',
+  PUBLISH_ERROR_MANUAL_REVIEW: 'Publish failed',
 }
 
 export type Status = keyof typeof STATUS_LABEL
 
 export const REVIEWABLE = new Set<Status>(['AWAITING_REVIEW', 'REJECTED', 'AI_ERROR_MANUAL_REVIEW'])
+
+// Accept, edit and manual grades all return to AWAITING_REVIEW; a final score is what marks them reviewed.
+const reviewed = (r: Pick<ResultRow, 'status' | 'final_score'>) => r.status === 'AWAITING_REVIEW' && r.final_score !== null
+
+export const statusLabel = (r: Pick<ResultRow, 'status' | 'final_score'>) => (reviewed(r) ? 'Reviewed' : STATUS_LABEL[r.status])
+
+export function pillClass(r: Pick<ResultRow, 'status' | 'final_score'>) {
+  if (r.status.includes('ERROR')) return 'pill error'
+  if (reviewed(r)) return 'pill reviewed'
+  if (r.status === 'AWAITING_REVIEW' || r.status === 'REJECTED') return 'pill review'
+  if (r.status === 'PUBLISHED') return 'pill ok'
+  return 'pill'
+}
