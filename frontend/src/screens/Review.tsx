@@ -72,118 +72,278 @@ export default function Review() {
   const editable = REVIEWABLE.has(result.status) && !saving
   const rejected = result.review_action === 'rejected'
   const canAccept = result.suggested_score !== null && !rejected
+  
   return (
-    <>
-      <p>
-        <Link to={`/batches/${result.batch_id}`}>Back to dashboard</Link>
-      </p>
-      <h2>{result.student_name}</h2>
-      <p>
-        Attempt {result.attempt}, {result.file_type || 'no file'}. Status: {STATUS_LABEL[result.status]}.
-      </p>
-      {result.error && <p role="alert">{result.error}.</p>}
+    <div className="review-page">
+      <Link
+        to={`/batches/${result.batch_id}`}
+        className="review-back"
+      >
+        ← Back to dashboard
+      </Link>
 
-      <h3>Submission</h3>
-      <pre className="submission">{result.submission_text ?? 'No submission text is available.'}</pre>
+      <header className="review-hero">
+        <span className="review-eyebrow">
+          AI-ASSISTED GRADING
+        </span>
 
-      <h3>AI suggestion</h3>
-      {result.suggested_score === null ? (
-        <p>
-          {result.status === 'PUBLISHED'
-            ? 'Scores and feedback are removed once a grade is published.'
-            : result.status === 'AI_ERROR_MANUAL_REVIEW'
-              ? 'No AI suggestion. Nothing was published. Grade this submission manually.'
-              : 'No AI suggestion yet.'}
-        </p>
-      ) : (
-        <p>
-          Suggested score: {result.suggested_score} / {max}. {result.suggested_feedback}
-        </p>
+        <div className="review-hero-row">
+          <div>
+            <h2>Submission Review</h2>
+            <p>{result.student_name}</p>
+            <span className="review-meta">
+              Attempt {result.attempt} · {result.file_type || 'No file'}
+            </span>
+          </div>
+
+          <span className="review-status">
+            {STATUS_LABEL[result.status]}
+          </span>
+        </div>
+      </header>
+
+      {result.error && (
+        <div className="review-alert" role="alert">
+          {result.error}
+        </div>
       )}
-      {result.ai_output?.manual_review_required && (
-        <p role="alert">The AI could not evaluate part of this submission reliably. Check it closely.</p>
-      )}
-      {!!result.ai_output?.warnings.length && (
-        <ul>
-          {result.ai_output.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
-          ))}
-        </ul>
-      )}
-      <table>
-        <thead>
-          <tr>
-            <th>Criterion</th>
-            <th>Max</th>
-            <th>AI score</th>
-            <th>Rationale</th>
-            <th>Feedback</th>
-            <th>Final score</th>
-          </tr>
-        </thead>
-        <tbody>
-          {criteria.map((c) => (
-            <tr key={c.criterion_id}>
-              <td>
-                {c.title}
-                {c.description && <small>{c.description}</small>}
-              </td>
-              <td>{c.max_points}</td>
-              <td>{ai.get(c.criterion_id)?.awarded_points ?? '-'}</td>
-              <td>{ai.get(c.criterion_id)?.rationale}</td>
-              <td>{ai.get(c.criterion_id)?.feedback}</td>
-              <td>
-                <input
-                  type="number"
-                  aria-label={`Final score for ${c.title}`}
-                  min={0}
-                  max={c.max_points}
-                  step="any"
-                  value={points[c.criterion_id]}
+
+      <div className="review-overview">
+        <section className="review-panel ai-panel">
+          <div className="review-panel-title">
+            <span>✦ AI Recommendation</span>
+          </div>
+
+          <div className="review-large-score">
+            {result.suggested_score ?? '—'}
+            <span> / {max}</span>
+          </div>
+
+          <p className="review-muted">
+            AI-generated suggested score
+          </p>
+
+          <div className="review-panel-note">
+            {result.suggested_score === null
+              ? result.status === 'PUBLISHED'
+                ? 'Scores and feedback were removed after publication.'
+                : 'No AI suggestion is available. Manual grading is required.'
+              : result.suggested_feedback || 'No AI feedback provided.'}
+          </div>
+        </section>
+
+        <section className="review-panel instructor-panel">
+          <div className="review-panel-title">
+            <span>◉ Instructor Decision</span>
+          </div>
+
+          <div className="review-large-score">
+            {scored ? total : '—'}
+            <span> / {max}</span>
+          </div>
+
+          <p className="review-muted">
+            Current final grade
+          </p>
+
+          <div className="review-panel-note">
+            Edit individual rubric scores below to adjust
+            the final grade.
+          </div>
+        </section>
+      </div>
+
+      <section className="review-panel">
+        <div className="review-section-header">
+          <h3>Student Submission</h3>
+          <span className="review-section-tag">
+            Submitted work
+          </span>
+        </div>
+
+        <pre className="submission review-submission">
+          {result.submission_text ??
+            'No submission text is available.'}
+        </pre>
+      </section>
+
+      <section className="review-panel">
+        <div className="review-section-header">
+          <div>
+            <h3>Rubric Evaluation</h3>
+            <p className="review-muted">
+              Compare AI recommendations with your final scores.
+            </p>
+          </div>
+
+          <span className="review-section-tag">
+            {criteria.length} criteria
+          </span>
+        </div>
+
+        {result.ai_output?.manual_review_required && (
+          <div className="review-alert" role="alert">
+            The AI could not evaluate part of this submission
+            reliably. Review it carefully.
+          </div>
+        )}
+
+        {!!result.ai_output?.warnings.length && (
+          <div className="review-alert">
+            {result.ai_output.warnings.map((warning) => (
+              <p key={warning}>{warning}</p>
+            ))}
+          </div>
+        )}
+
+        <div className="review-table-wrapper">
+          <table className="review-table">
+            <thead>
+              <tr>
+                <th>Criterion</th>
+                <th>Max</th>
+                <th>AI Score</th>
+                <th>AI Rationale</th>
+                <th>Feedback</th>
+                <th>Final Score</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              {criteria.map((c) => (
+                <tr key={c.criterion_id}>
+                  <td>
+                    <strong>{c.title}</strong>
+                    {c.description && (
+                      <small>{c.description}</small>
+                    )}
+                  </td>
+
+                  <td>{c.max_points}</td>
+
+                  <td>
+                    <span className="review-ai-score">
+                      {ai.get(c.criterion_id)?.awarded_points ?? '—'}
+                    </span>
+                  </td>
+
+                  <td>
+                    {ai.get(c.criterion_id)?.rationale || '—'}
+                  </td>
+
+                  <td>
+                    {ai.get(c.criterion_id)?.feedback || '—'}
+                  </td>
+
+                  <td>
+                    <input
+                      className="review-score-input"
+                      type="number"
+                      aria-label={`Final score for ${c.title}`}
+                      min={0}
+                      max={c.max_points}
+                      step="any"
+                      value={points[c.criterion_id] ?? ''}
+                      disabled={!editable}
+                      onChange={(e) =>
+                        setPoints({
+                          ...points,
+                          [c.criterion_id]: e.target.value
+                        })
+                      }
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="review-panel">
+        <div className="review-section-header">
+          <h3>Final Grade & Feedback</h3>
+          <span className="review-total">
+            {scored ? total : '—'} / {max}
+          </span>
+        </div>
+
+        <label className="review-feedback-label">
+          Feedback for the student (optional)
+          <textarea
+            rows={5}
+            value={feedback}
+            disabled={!editable}
+            placeholder="Enter feedback for the student..."
+            onChange={(e) => setFeedback(e.target.value)}
+          />
+        </label>
+
+        {error && (
+          <div className="review-alert" role="alert">
+            {error}
+          </div>
+        )}
+
+        <div className="review-action-bar">
+          {canAccept ? (
+            <>
+              <button
+                className="review-primary-button"
+                disabled={!editable}
+                onClick={() => save('edit')}
+              >
+                {saving ? 'Saving...' : 'Save Edits'}
+              </button>
+
+              <button
+                className="review-secondary-button"
+                disabled={!editable}
+                onClick={() => save('accept')}
+              >
+                Accept AI Suggestion
+              </button>
+
+              <button
+                className="review-danger-button"
+                disabled={!editable}
+                onClick={() => save('reject')}
+              >
+                Reject Suggestion
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="review-primary-button"
+                disabled={!editable}
+                onClick={() => save('manual')}
+              >
+                {saving ? 'Saving...' : 'Save Manual Grade'}
+              </button>
+
+              {rejected && (
+                <button
+                  className="review-secondary-button"
                   disabled={!editable}
-                  onChange={(e) => setPoints({ ...points, [c.criterion_id]: e.target.value })}
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h3>Final grade</h3>
-      <p>
-        Total: {scored ? total : '-'} / {max}
-      </p>
-      <label>
-        Feedback for the student (optional)
-        <textarea rows={5} value={feedback} disabled={!editable} onChange={(e) => setFeedback(e.target.value)} />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      {canAccept ? (
-        <>
-          <button onClick={() => save('accept')} disabled={!editable}>
-            Accept AI suggestion
-          </button>
-          <button onClick={() => save('edit')} disabled={!editable}>
-            Save edits
-          </button>
-          <button onClick={() => save('reject')} disabled={!editable}>
-            Reject suggestion
-          </button>
-        </>
-      ) : (
-        <>
-          <button onClick={() => save('manual')} disabled={!editable}>
-            Save manual grade
-          </button>
-          {rejected && (
-            <button onClick={() => save('undo_reject')} disabled={!editable}>
-              Undo reject
-            </button>
+                  onClick={() => save('undo_reject')}
+                >
+                  Undo Reject
+                </button>
+              )}
+            </>
           )}
-        </>
-      )}
-      <p role="status">{reviewNote(result)}</p>
-      <p>Grades are sent to Canvas only after you approve and publish them from the dashboard.</p>
-    </>
+        </div>
+
+        <div className="review-save-status" role="status">
+          {reviewNote(result)}
+        </div>
+
+        <div className="review-safety-note">
+          Grades are sent to Canvas only after they are
+          approved and published from the dashboard.
+        </div>
+      </section>
+    </div>
   )
 }

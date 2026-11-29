@@ -109,13 +109,45 @@ export default function Dashboard() {
   const name = (id: string) =>
     batch.results.find((r) => r.id === id)?.student_name ?? id
 
+  
   const stats = [
-    { label: 'Total Submissions', value: batch.counts.total },
-    { label: 'Pending AI', value: batch.counts.pending_ai },
-    { label: 'Ready for Review', value: batch.counts.ready_for_review },
-    { label: 'Approved', value: batch.counts.approved },
-    { label: 'Failed', value: batch.counts.failed }
+    {
+      label: 'Total Submissions',
+      value: batch.counts.total,
+      icon: '📄',
+      color: 'blue'
+    },
+    {
+      label: 'Pending AI',
+      value: batch.counts.pending_ai,
+      icon: '⏳',
+      color: 'purple'
+    },
+    {
+      label: 'Ready for Review',
+      value: batch.counts.ready_for_review,
+      icon: '📋',
+      color: 'orange'
+    },
+    {
+      label: 'Approved',
+      value: batch.counts.approved,
+      icon: '✓',
+      color: 'green'
+    },
+    {
+      label: 'Failed',
+      value: batch.counts.failed,
+      icon: '!',
+      color: 'red'
+    }
   ]
+
+  const reviewPercentage = batch.counts.total > 0
+    ? Math.round(
+        (batch.counts.ready_for_review / batch.counts.total) * 100
+      )
+    : 0
 
   const available = batch.results.filter(publishable)
 
@@ -161,19 +193,53 @@ export default function Dashboard() {
         </span>
       </div>
 
+      
       <section className="dashboard-stats">
         {stats.map((stat) => (
-          <div className="stat-card" key={stat.label}>
-            <span className="stat-label">
-              {stat.label}
-            </span>
-
-            <strong className="stat-value">
-              {stat.value}
-            </strong>
+          <div
+            className={`stat-card stat-${stat.color}`}
+            key={stat.label}
+          >
+            <div className="stat-top">
+              <span className="stat-label">{stat.label}</span>
+              <span className="stat-icon" aria-hidden="true">
+                {stat.icon}
+              </span>
+            </div>
+            <strong className="stat-value">{stat.value}</strong>
           </div>
         ))}
       </section>
+
+      <section className="grading-progress">
+        <div className="progress-header">
+          <div>
+            <h3>Grading Progress</h3>
+            <p>Submissions ready for instructor review</p>
+          </div>
+          <strong>{reviewPercentage}%</strong>
+        </div>
+
+        <div
+          className="progress-track"
+          role="progressbar"
+          aria-label="Submissions ready for review"
+          aria-valuenow={reviewPercentage}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <div
+            className="progress-fill"
+            style={{ width: `${reviewPercentage}%` }}
+          />
+        </div>
+
+        <p className="progress-description">
+          {batch.counts.ready_for_review} of {batch.counts.total}
+          {' '}submissions are ready for review.
+        </p>
+      </section>
+
 
       {active && (
         <div className="dashboard-notice" role="status">
@@ -233,9 +299,25 @@ export default function Dashboard() {
                     />
                   </td>
 
-                  <td className="student-name">
-                    {r.student_name}
-                  </td>
+                
+<td>
+  <div className="student-info">
+    <div className="student-avatar" aria-hidden="true">
+      {r.student_name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((name) => name.charAt(0))
+        .join('')
+        .toUpperCase()}
+    </div>
+
+    <span className="student-name">
+      {r.student_name}
+    </span>
+  </div>
+</td>
+
 
                   <td>
                     {r.file_type || '—'}
