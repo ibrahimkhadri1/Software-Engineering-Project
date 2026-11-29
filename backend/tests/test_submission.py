@@ -15,7 +15,7 @@ def test_supported_types_are_accepted(name):
 def test_unsupported_types_are_rejected(name):
     assert not SubmissionStatus.check_filetype(name)
     status = SubmissionStatus.for_submission(["ok.py", name])
-    assert status.is_rejected and status.error == "unsupported file type"
+    assert status.is_rejected and status.error == "Unsupported file type"
 
 
 def test_file_without_extension_is_named_in_file_type():
@@ -25,7 +25,7 @@ def test_file_without_extension_is_named_in_file_type():
 def test_online_text_and_empty_submission():
     assert SubmissionStatus.for_submission([], "my answer").file_type == "online_text"
     empty = SubmissionStatus.for_submission([], "  \n")
-    assert empty.is_rejected and empty.error == "empty submission"
+    assert empty.is_rejected and empty.error == "Nothing submitted"
 
 
 def test_text_files_are_read_as_text():

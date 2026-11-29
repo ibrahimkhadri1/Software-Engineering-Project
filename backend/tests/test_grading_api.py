@@ -60,9 +60,9 @@ def test_a_batch_grades_every_supported_submission(api, caplog):
     scores = {r["student_name"]: (r["suggested_score"], r["error"]) for r in batch["results"]}
     assert scores == {
         "Ada Lovelace": (19, None), "Alan Turing": (19, None), "Grace Hopper": (17, None),
-        "Edsger Dijkstra": (21, None), "Barbara Liskov": (None, "unsupported file type"),
-        "Donald Knuth": (None, "AI output invalid after 3 attempts"),
-        "Margaret Hamilton": (None, "AI output invalid after 3 attempts"),
+        "Edsger Dijkstra": (21, None), "Barbara Liskov": (None, "Unsupported file type"),
+        "Donald Knuth": (None, "AI returned no valid grade after 3 tries"),
+        "Margaret Hamilton": (None, "AI returned no valid grade after 3 tries"),
     }
     detail = api.get(f"/api/grading/results/{result_id(batch, 'Ada Lovelace')}").json()
     assert detail["submission_text"].startswith("Factorial uses recursion")
@@ -181,6 +181,8 @@ def test_the_same_submission_in_a_second_batch_is_not_published_again(api):
     flagged = [[r["student_name"] for r in wait_idle(api, b["id"])["results"] if r["claimed_elsewhere"]]
                for b in (first, second)]
     assert flagged == [[], ["Ada Lovelace"]]
+    detail = [api.get(f"/api/grading/results/{result_id(b, 'Ada Lovelace')}").json() for b in (first, second)]
+    assert [d["claimed_elsewhere"] for d in detail] == [False, True]
 
 
 def test_only_reviewed_results_of_the_batch_are_published(api):
@@ -316,7 +318,7 @@ def test_unknown_ids_are_not_found(api, path):
 def test_online_text_gets_the_file_size_limit(api, monkeypatch):
     monkeypatch.setattr("app.integrations.fakes.SUBMISSIONS", [Submission("3001", "Ada", "1", body="x" * 5_000_001)])
     batch = start_batch(api)
-    assert [(r["status"], r["error"]) for r in batch["results"]] == [("AI_ERROR_MANUAL_REVIEW", "file too large")]
+    assert [(r["status"], r["error"]) for r in batch["results"]] == [("AI_ERROR_MANUAL_REVIEW", "File over 5 MB")]
 
 
 def test_another_grader_cannot_see_or_change_a_batch(api):

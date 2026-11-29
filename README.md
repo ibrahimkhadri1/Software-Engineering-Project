@@ -72,11 +72,11 @@ Total: 21
 |---|---|---|---|
 | Ada Lovelace | online text | 19 | Normal flow; partial keyword credit |
 | Alan Turing | `.py` | 19 | Normal flow; the file is read as text, never run |
-| Grace Hopper | `.java` | 17 | Publishing fails three times per backend start: "Publish failed: check Canvas", then **Retry publish** works |
+| Grace Hopper | `.java` | 17 | Publishing fails three times per backend start: "Publish failed" ("Canvas publish failed after 3 tries"), then **Retry publish** works |
 | Edsger Dijkstra | `.pdf` | 21 | PDF text extraction; every keyword found |
-| Barbara Liskov | `.jpeg` | none | Rejected before any AI call: "unsupported file type" |
-| Donald Knuth | online text | none | Malformed AI output: "AI output invalid after 3 attempts" |
-| Margaret Hamilton | `.txt` | none | AI score over the maximum: "AI output invalid after 3 attempts" |
+| Barbara Liskov | `.jpeg` | none | Rejected before any AI call: "Unsupported file type" |
+| Donald Knuth | online text | none | Malformed AI output: "AI returned no valid grade after 3 tries" |
+| Margaret Hamilton | `.txt` | none | AI score over the maximum: "AI returned no valid grade after 3 tries" |
 
 Rubric format: one criterion per line, `Title: <points> [keywords: a, b, c; <n> each] <description>`. The keyword part
 and the description are optional, and so is a final `Total: <points>` line. In a PDF rubric, a criterion that wraps
@@ -107,9 +107,9 @@ a failure. Each call logs its token counts as a `bedrock call` line.
 
 | Situation | Status | Message on the Review page |
 |---|---|---|
-| Bedrock unreachable, throttled or refusing the key on all three tries | Needs a manual grade | "AI service unavailable after 3 attempts" |
-| Model output invalid on all three tries | Needs a manual grade | "AI output invalid after 3 attempts" |
-| Submission over 200,000 characters (no AI call) | Needs a manual grade | "Submission too long for AI grading" |
+| Bedrock unreachable, throttled or refusing the key on all three tries | Manual grading required | "AI service unreachable after 3 tries" |
+| Model output invalid on all three tries | Manual grading required | "AI returned no valid grade after 3 tries" |
+| Submission over 200,000 characters (no AI call) | Manual grading required | "Submission too long for AI grading" |
 | Model flags the submission as hard to evaluate | Ready for review | A notice and the model's warnings |
 
 ## Test cases
@@ -125,7 +125,7 @@ Test case numbers are from the Test Plan Document. Backend test files are in `ba
 | TC-005 Accept, edit, reject | `test_review.py`; `test_grading_api.py`: `test_accepted_result_publishes_once`, `test_edit_keeps_the_ai_suggestion`, `test_rejected_result_can_be_graded_manually_and_published` | Each action on a **Review** page, final score on the dashboard |
 | TC-006 Duplicate publish | `test_publish.py`, `test_models.py`; `test_grading_api.py`: `test_the_same_submission_in_a_second_batch_is_not_published_again` | Publish Ada, start a new grading run: Ada's row is marked as already sent and cannot be selected |
 | TC-007 Login and access | `test_auth.py` | The accounts above |
-| TC-008 Invalid AI output | `test_bedrock_val.py`; `test_runner.py`: `test_three_invalid_outputs_end_in_manual_review` | Donald ends in "Needs a manual grade" with no score |
+| TC-008 Invalid AI output | `test_bedrock_val.py`; `test_runner.py`: `test_three_invalid_outputs_end_in_manual_review` | Donald ends in "Manual grading required" with no score |
 | TC-009 Unapproved publish | `test_publish.py`: `test_only_approved_results_can_be_published`; `test_grading_api.py`: `test_only_reviewed_results_of_the_batch_are_published` | Checkboxes stay disabled until a final score exists |
 | TC-010 End to end | `test_grading_api.py`: `test_rubric_to_published_end_to_end` | Sample rubric, edit Alan's score, publish, status "Published to Canvas" |
 
@@ -172,11 +172,11 @@ Current behaviour:
 - Publishing clears the submission text, feedback and scores. The row keeps its ids and student name until the 48-hour
   deletion, and there is no manual delete button.
 - **Retry publish** on a failed publish sends the grade again with three new tries.
-- Dashboard counts: **Approved** includes published rows; **Failed** includes rows that need a manual grade.
+- Dashboard counts: **Approved** includes published rows; **Needs attention** includes rows that need a manual grade.
 - Audit records hold the action, ids and the Auth0 user id of the grader who acted. Automatic steps (publish result,
   deletion) have no user.
 - Background work runs inside the backend process. After a restart, grading resumes, and a publish that was interrupted
-  moves to "Publish failed: check Canvas" because Canvas may already have the grade.
+  moves to "Publish failed" ("Publish interrupted, check Canvas") because Canvas may already have the grade.
 - Approving the same student from two grading runs at the same moment returns a 500 for one of them. Nothing is posted
   twice.
 

@@ -52,14 +52,14 @@ def rubric_parser(text: str) -> RubricStruct:
         title = title.strip()
         points_match = _POINTS.match(rest)
         if not sep or not title or not points_match:
-            raise RubricError(f"line {number}: expected 'Title: <points>'")
+            raise RubricError(f'Line {number} needs a name and points, like "Correctness: 10"')
         points = Decimal(points_match.group(1))
         rest = rest[points_match.end():]
         if title.lower() == "total":
             total_line = points
             continue
         if points <= 0:
-            raise RubricError(f"line {number}: points must be above 0")
+            raise RubricError(f"Line {number}: points must be above 0")
         keywords: list[str] = []
         per_keyword = None
         if keyword_match := _KEYWORDS.search(rest):
@@ -70,8 +70,8 @@ def rubric_parser(text: str) -> RubricStruct:
         description = rest.strip(" \t-–—")
         criteria.append(RubricCriterion(f"c{len(criteria) + 1}", title, description, points, keywords, per_keyword))
     if not criteria:
-        raise RubricError("no criteria found")
+        raise RubricError("No criteria found")
     max_score = sum((c.max_points for c in criteria), Decimal(0))
     if total_line is not None and total_line != max_score:
-        raise RubricError(f"the Total line ({total_line}) does not match the criteria sum ({max_score})")
+        raise RubricError(f"Total line says {total_line}, but the criteria add up to {max_score}")
     return RubricStruct(text, criteria, max_score)

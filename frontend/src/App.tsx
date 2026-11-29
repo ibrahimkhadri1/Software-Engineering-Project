@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Auth0Provider, useAuth0 } from '@auth0/auth0-react'
-import { Navigate, Route, Routes, useNavigate } from 'react-router'
+import { LoaderCircle, LogOut } from 'lucide-react'
+import { Link, Navigate, Route, Routes, useNavigate } from 'react-router'
 import { ApiError, apiFetch, setTokenSource } from './api/client'
 import Dashboard from './screens/Dashboard'
 import Review from './screens/Review'
@@ -31,16 +32,19 @@ export default function App() {
 function SignInGate() {
   const { isLoading, isAuthenticated, error, loginWithRedirect } = useAuth0()
 
-  if (isLoading) return <Screen>Loading...</Screen>
+  if (isLoading) return <Screen><Waiting text="Loading..." /></Screen>
   if (!isAuthenticated) {
     return (
       <Screen>
-        <p>Review AI-suggested scores and feedback for Canvas submissions, then publish the grades you approve.</p>
-        {error && <p role="alert">{error.message}</p>}
-        {/* Auth0 keeps its session after an Action refuses a login; prompt=login asks for an account again. */}
-        <button onClick={() => loginWithRedirect({ ...returnHere(), authorizationParams: error ? { prompt: 'login' } : undefined })}>
-          {error ? 'Log in with another account' : 'Log in'}
-        </button>
+        <div className="card sign-in">
+          <h2>Sign in</h2>
+          <p className="muted">Review AI-suggested scores for Canvas submissions, then publish the grades you approve.</p>
+          {error && <p role="alert" className="notice error">{error.message}</p>}
+          {/* Auth0 keeps its session after an Action refuses a login; prompt=login asks for an account again. */}
+          <button onClick={() => loginWithRedirect({ ...returnHere(), authorizationParams: error ? { prompt: 'login' } : undefined })}>
+            {error ? 'Log in with another account' : 'Log in'}
+          </button>
+        </div>
       </Screen>
     )
   }
@@ -60,37 +64,47 @@ function GraderGate() {
   }, [getAccessTokenSilently, attempt])
 
   const logoutButton = (
-    <button onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}>Log out</button>
+    <button className="secondary small" onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}>
+      <LogOut size={15} aria-hidden="true" />
+      Log out
+    </button>
   )
 
-  if (me === 'checking') return <Screen>Checking your access...</Screen>
+  if (me === 'checking') return <Screen><Waiting text="Checking your access..." /></Screen>
   if (me !== 'ok') {
     return (
       <Screen>
-        <p role="alert">{me.message}</p>
-        {me instanceof ApiError && me.status === 401 ? (
-          <button onClick={() => loginWithRedirect(returnHere())}>Sign in again</button>
-        ) : (
-          logoutButton
-        )}
-        {me instanceof ApiError && me.body.retryable && (
-          <button
-            onClick={() => {
-              setMe('checking')
-              setAttempt((n) => n + 1)
-            }}
-          >
-            Try again
-          </button>
-        )}
+        <div className="card sign-in">
+          <p role="alert">{me.message}</p>
+          {me instanceof ApiError && me.status === 401 ? (
+            <button onClick={() => loginWithRedirect(returnHere())}>Sign in again</button>
+          ) : (
+            logoutButton
+          )}
+          {me instanceof ApiError && me.body.retryable && (
+            <button
+              className="secondary"
+              onClick={() => {
+                setMe('checking')
+                setAttempt((n) => n + 1)
+              }}
+            >
+              Try again
+            </button>
+          )}
+        </div>
       </Screen>
     )
   }
   return (
-    <Screen>
-      <p>
-        Signed in as {user?.email ?? user?.name}. {logoutButton}
-      </p>
+    <Screen
+      account={
+        <>
+          <span>{user?.email ?? user?.name}</span>
+          {logoutButton}
+        </>
+      }
+    >
       <Routes>
         <Route path="/" element={<RubricSetup />} />
         <Route path="/batches/:batchId" element={<Dashboard />} />
@@ -101,11 +115,25 @@ function GraderGate() {
   )
 }
 
-function Screen({ children }: { children: ReactNode }) {
+function Screen({ children, account }: { children: ReactNode; account?: ReactNode }) {
   return (
-    <main>
-      <h1>Canvas Autograder</h1>
-      {children}
-    </main>
+    <>
+      <header className="topbar">
+        <h1 className="brand">
+          <Link to="/">Canvas Autograder</Link>
+        </h1>
+        {account && <div className="account">{account}</div>}
+      </header>
+      <main className="page">{children}</main>
+    </>
+  )
+}
+
+function Waiting({ text }: { text: string }) {
+  return (
+    <p className="center" role="status">
+      <LoaderCircle size={18} className="spin" aria-hidden="true" />
+      {text}
+    </p>
   )
 }

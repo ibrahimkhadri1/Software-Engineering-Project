@@ -32,18 +32,18 @@ class SubmissionStatus:
         if not filenames:
             if body and body.strip():
                 return cls("online_text", True)
-            return cls("", False, "empty submission")
+            return cls("", False, "Nothing submitted")
         if not all(cls.check_filetype(name) for name in filenames):
-            return cls(", ".join(suffixes), False, "unsupported file type")
+            return cls(", ".join(suffixes), False, "Unsupported file type")
         return cls(", ".join(suffixes), True)
 
 
 def extract_text(filename: str, data: bytes, max_bytes: int = 5_000_000, max_pages: int = 50) -> str:
     if len(data) > max_bytes:
-        raise SubmissionError("file too large")
+        raise SubmissionError("File over 5 MB")
     suffix = PurePosixPath(filename).suffix.lower()
     if suffix not in ALLOWED_FILETYPES:
-        raise SubmissionError("unsupported file type")
+        raise SubmissionError("Unsupported file type")
     try:
         if suffix == ".pdf":
             text = pdf_text(data, max_pages)
@@ -53,5 +53,5 @@ def extract_text(filename: str, data: bytes, max_bytes: int = 5_000_000, max_pag
         raise SubmissionError(str(e)) from e
     text = text.replace("\x00", "")  # PostgreSQL text columns reject NUL characters
     if not text.strip():
-        raise SubmissionError("empty file")
+        raise SubmissionError("Empty file")
     return text
