@@ -5,10 +5,11 @@ from app.domain.publish import MAX_ATTEMPTS
 from app.domain.rubric import RubricStruct
 from app.integrations.canvas import Assignment, Attachment, CanvasError, Course, Submission
 
-INVALID_MARKER = "[fake:invalid]"
-OUT_OF_RANGE_MARKER = "[fake:out-of-range]"
+# Plain sentences, so a real model grades the sample data as ordinary answers.
+INVALID_MARKER = "I ran out of time on this one."
+OUT_OF_RANGE_MARKER = "Notes on factorial:"
 
-COURSE = Course("1001", "CMPE 131 Sandbox (fake)")
+COURSE = Course("1001", "CMPE 131 Demo Course")
 LAB = Assignment("2001", "Lab 3: Recursion", Decimal(21), ["online_upload", "online_text_entry"])
 ON_PAPER = Assignment("2002", "Midterm (on paper)", Decimal(50), ["on_paper"])
 
@@ -17,7 +18,7 @@ FILES = {
                             b"    return n * factorial(n - 1)  # recursion\n",
     "fake://files/Lab3.java": b"class Lab3 {\n  static int factorial(int n) {\n    int result = 1;\n"
                               b"    for (int i = 2; i <= n; i++) result *= i;  // loop\n    return result;\n  }\n}\n",
-    "fake://files/notes.txt": f"{OUT_OF_RANGE_MARKER} Recursion with a base case.".encode(),
+    "fake://files/notes.txt": f"{OUT_OF_RANGE_MARKER} recursion with a base case.".encode(),
     "fake://files/essay.pdf": (Path(__file__).parent / "fixtures" / "essay.pdf").read_bytes(),
 }
 
@@ -27,7 +28,7 @@ SUBMISSIONS = [
     Submission("3003", "Grace Hopper", "2", attachments=[Attachment("Lab3.java", "fake://files/Lab3.java")]),
     Submission("3004", "Edsger Dijkstra", "1", attachments=[Attachment("essay.pdf", "fake://files/essay.pdf")]),
     Submission("3005", "Barbara Liskov", "1", attachments=[Attachment("screenshot.jpeg", "fake://files/x.jpeg")]),
-    Submission("3006", "Donald Knuth", "1", body=f"{INVALID_MARKER} An answer the fake grader cannot score."),
+    Submission("3006", "Donald Knuth", "1", body=INVALID_MARKER),
     Submission("3007", "Margaret Hamilton", "1", attachments=[Attachment("notes.txt", "fake://files/notes.txt")]),
 ]
 PUBLISH_FAILS_FOR = frozenset({"3003"})

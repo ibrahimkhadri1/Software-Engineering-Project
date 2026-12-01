@@ -46,7 +46,7 @@ def status(api, rid) -> str:
 
 
 def test_courses_and_assignments_come_from_canvas(api):
-    assert api.get("/api/canvas/courses").json() == [{"id": "1001", "name": "CMPE 131 Sandbox (fake)"}]
+    assert api.get("/api/canvas/courses").json() == [{"id": "1001", "name": "CMPE 131 Demo Course"}]
     assignments = api.get("/api/canvas/courses/1001/assignments").json()
     assert [(a["id"], a["supported"]) for a in assignments] == [("2001", True), ("2002", False)]
 
