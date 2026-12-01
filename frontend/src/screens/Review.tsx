@@ -117,17 +117,17 @@ export default function Review() {
         </p>
       )}
 
-      {result.ai_output?.manual_review_required && (
-        <p role="alert" className="notice warn page-error">
-          The AI could not evaluate part of this submission reliably. Check it closely.
-        </p>
-      )}
-      {!!result.ai_output?.warnings.length && (
-        <ul className="notice warn page-error warnings">
-          {result.ai_output.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
-          ))}
-        </ul>
+      {(result.ai_output?.manual_review_required || !!result.ai_output?.warnings.length) && (
+        <div role="alert" className="notice warn page-error">
+          {result.ai_output.manual_review_required && <p>The AI could not evaluate part of this submission reliably. Check it closely.</p>}
+          {!!result.ai_output.warnings.length && (
+            <ul className="warnings">
+              {result.ai_output.warnings.map((warning, i) => (
+                <li key={i}>{warning}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
 
       <section className={result.submission_text === null ? 'card dimmed' : 'card'}>

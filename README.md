@@ -56,7 +56,7 @@ Logins are shared privately by the developer. Sign-in requires a verified `@sjsu
 
 ## Test data
 
-The fake course is **CMPE 131 Sandbox (fake)**. **Lab 3: Recursion** is worth 21 points and has the seven submissions
+The fake course is **CMPE 131 Demo Course**. **Lab 3: Recursion** is worth 21 points and has the seven submissions
 below. **Midterm (on paper)** cannot be selected for grading because of its submission type. A rubric that does not
 total 21 points blocks **Start grading**.
 
