@@ -268,6 +268,20 @@ def test_a_reject_can_be_undone(api):
     assert review(api, alan, action="accept").json()["final_score"] == 19
 
 
+@pytest.mark.parametrize("before", [{"action": "accept"},
+                                    {"action": "edit", "criterion_scores": {"c1": 9.5, "c2": 5, "c3": 2}}])
+def test_a_reject_hides_the_saved_grade_until_undone(api, before):
+    batch = start_batch(api)
+    alan = result_id(batch, "Alan Turing")
+    saved = review(api, alan, **before).json()["final_score"]
+    rejected = review(api, alan, action="reject").json()
+    assert (rejected["final_score"], rejected["final_feedback"], rejected["final_criteria"]) == (None, None, None)
+    row = next(r for r in api.get(f"/api/grading/batches/{batch['id']}").json()["results"] if r["id"] == alan)
+    assert row["final_score"] is None
+    restored = review(api, alan, action="undo_reject").json()
+    assert (restored["status"], restored["final_score"]) == ("AWAITING_REVIEW", saved)
+
+
 def test_undo_reject_brings_back_the_saved_edit(api):
     """Beta bug 005."""
     batch = start_batch(api)
