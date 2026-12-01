@@ -149,10 +149,17 @@ async def get_batch(batch_id: uuid.UUID, session: Session, user: User):
         "counts": {"total": len(results)} | {k: sum(r.status in g for r in results) for k, g in COUNT_GROUPS.items()},
         "results": [{
             "id": r.id, "student_name": r.student_name, "file_type": r.file_type, "status": r.status,
-            "suggested_score": r.suggested_score, "final_score": r.final_score, "error": r.error,
+            "suggested_score": r.suggested_score, "final_score": _visible_grade(r)["final_score"], "error": r.error,
             "claimed_elsewhere": (r.student_id, r.attempt) in claimed_elsewhere,
         } for r in results],
     }
+
+
+def _visible_grade(r: GradingResult) -> dict:
+    # Hidden, not cleared: Undo reject restores it (Beta bug 005).
+    if r.status == Status.REJECTED:
+        return {"final_score": None, "final_feedback": None, "final_criteria": None}
+    return {"final_score": r.final_score, "final_feedback": r.final_feedback, "final_criteria": r.final_criteria}
 
 
 async def _claimed_elsewhere(session: AsyncSession, batch: GradingBatch) -> set[tuple]:
@@ -181,7 +188,7 @@ async def get_result(result_id: uuid.UUID, session: Session, user: User):
         "criteria": _criteria(rubric),
         "max_score": rubric.max_score, "ai_output": r.ai_output,
         "suggested_score": r.suggested_score, "suggested_feedback": r.suggested_feedback,
-        "final_score": r.final_score, "final_feedback": r.final_feedback, "final_criteria": r.final_criteria,
+        **_visible_grade(r),
         "review_action": r.review_action, "review_comments": r.review_comments,
         "claimed_elsewhere": (r.student_id, r.attempt) in await _claimed_elsewhere(session, r.batch),
     }
