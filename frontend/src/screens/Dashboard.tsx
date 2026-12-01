@@ -129,7 +129,7 @@ export default function Dashboard() {
 
       <Stats counts={counts} />
 
-      {active && (
+      {counts.pending_ai > 0 && (
         <section className="card card-body progress" role="status">
           <div className="progress-label">
             <span>AI grading in progress</span>
