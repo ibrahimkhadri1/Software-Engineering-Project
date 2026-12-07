@@ -201,7 +201,7 @@ def test_only_reviewed_results_of_the_batch_are_published(api):
 
 
 def test_rejected_result_can_be_graded_manually_and_published(api):
-    """D7: Reject, then a manual grade that is approved and published like any other."""
+    """Reject, then a manual grade that is approved and published like any other."""
     batch = start_batch(api)
     alan = result_id(batch, "Alan Turing")
     assert review(api, alan, action="reject", comments="misses the point").json()["status"] == "REJECTED"

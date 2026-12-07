@@ -136,7 +136,7 @@ Also covered: publish retries (`test_publish.py`, `test_runner.py`, `test_status
 48-hour purge (`test_retention.py`) and one grader's runs being hidden from another (`test_grading_api.py`). The
 frontend has no automated tests; it is checked in the browser.
 
-Final build: 203 backend tests pass with 100% line coverage, and CI is green on `main`.
+Final build: 205 backend tests pass with 100% line coverage, and CI is green on `main`.
 
 Run the automated checks, with the database from step 1 running:
 
